@@ -8,4 +8,4 @@ Install: open the link in Chrome on Android, menu ⋮ → Add to Home screen →
 
 Controls: left thumb drags to aim, right thumb taps or holds to fire. Day/night and three difficulty levels on the start screen.
 
-Releasing: bump the cache name in `sw.js` (`seawolf-vN`) with every change so installed copies update.
+Releasing: bump the cache name in `sw.js` (`sw-vN`) with every change so installed copies update.

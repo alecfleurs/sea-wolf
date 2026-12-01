@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sea Wolf</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#03060a">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
@@ -86,7 +86,7 @@ function tone(f,f2,d,type='sine',v=.15){if(!ac)return;const n=ac.currentTime,o=a
 function boom(v=.35){if(!ac)return;const n=ac.currentTime,len=ac.sampleRate*.7,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.setValueAtTime(900,n);f.frequency.exponentialRampToValueAtTime(80,n+.7);g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function goFull(){
-  if(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches)return;
+  if(document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return;
   try{
     const el=document.documentElement,p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
     if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});
@@ -368,6 +368,8 @@ function overlay(){
   btns.push({x:W/2-sw/2,y:sy,w:sw,h:88,action:start});
   ctx.beginPath();ctx.roundRect(W/2-sw/2,sy,sw,88,44);ctx.fillStyle='#ff6b4a';ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 32px Arial Black,Arial,sans-serif';ctx.fillText(state==='over'?'PLAY AGAIN':'DIVE',W/2,sy+56);
+  smallBtn(R.l,H-R.b-72,230,document.fullscreenElement?'EXIT FULL':'FULL SCREEN',toggleFull,false);
+  if(installEvt)smallBtn(W-R.r-230,H-R.b-72,230,'INSTALL APP',doInstall,true);
 }
 function pauseOverlay(){
   btns=[];
@@ -401,6 +403,23 @@ function draw(){
 }
 
 /* input: multi-touch with pointer events */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+addEventListener('appinstalled',()=>{installEvt=null});
+function doInstall(){if(!installEvt)return;installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null})}
+function toggleFull(){
+  try{
+    if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+    document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});
+  }catch(e){}
+}
+function smallBtn(x,y,w,label,action,hot){
+  ctx.beginPath();ctx.roundRect(x,y,w,56,28);
+  ctx.fillStyle=hot?'#9dffb8':'rgba(157,255,184,.1)';ctx.fill();
+  if(!hot){ctx.strokeStyle='rgba(157,255,184,.6)';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle=hot?'#04140a':'#d8f5e0';ctx.font='bold 19px Courier New,monospace';ctx.textAlign='center';ctx.fillText(label,x+w/2,y+35);
+  btns.push({x,y,w,h:56,action});
+}
 let aimTouch=null,fireIds=new Set();
 const pt=e=>({x:e.clientX/S,y:e.clientY/S});
 const inBtn=(p,b)=>p.x>=b.x-6&&p.x<=b.x+b.w+6&&p.y>=b.y-6&&p.y<=b.y+b.h+6;
@@ -444,7 +463,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
 
 resize();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
